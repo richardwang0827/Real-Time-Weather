@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Weather — Elegant Live Dashboard</title>
+  <style>
+    :root{
+      --bg0:#070A12;
+      --bg1:#0B1630;
+      --card:rgba(255,255,255,.08);
+      --card2:rgba(255,255,255,.06);
+      --stroke:rgba(255,255,255,.12);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.68);
+      --muted2:rgba(255,255,255,.52);
+      --good:#39d98a;
+      --warn:#ffd166;
+      --bad:#ff5c77;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+      --radius2: 28px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    
+ --g1: rgba(124,92,255,.6);
+ --g2: rgba(37,208,255,.48);
+ --accentText: rgba(255,255,255,.86);
+
+ --surfaceGrad: linear-gradient(180deg, color-mix(in srgb, var(--g1) 18%, transparent), color-mix(in srgb, var(--g2) 12%, transparent));
+}
+    @media (prefers-color-scheme: light){
+      :root{
+        --bg0:#f5f7ff;
+        --bg1:#dfe8ff;
+        --card:rgba(255,255,255,.72);
+        --card2:rgba(255,255,255,.58);
+        --stroke:rgba(10,20,40,.10);
+        --text:rgba(10,18,34,.92);
+        --muted:rgba(10,18,34,.68);
+        --muted2:rgba(10,18,34,.52);
+        --shadow: 0 20px 60px rgba(10,20,40,.18);
+      }
+    }
+
+    *{box-sizing:border-box}
+    html,body{
+  transition: background .6s ease, color .4s ease;
+height:100%}
+    body{
+  transition: background .6s ease, color .4s ease;
+
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 10% 10%, rgba(124,92,255,.35), transparent 55%),
+        radial-gradient(900px 600px at 80% 15%, rgba(37,208,255,.32), transparent 55%),
+        radial-gradient(1000px 700px at 40% 90%, rgba(57,217,138,.18), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+   
+/* Theme background layer */
+#userBg{position:fixed; inset:0; z-index:-2; background-position:center; background-repeat:no-repeat; background-size:cover; opacity:.64; pointer-events:none; filter:saturate(1.22) contrast(1.10);}
+ .aurora{
+      position:fixed; inset:-40vh -40vw; z-index:-1; filter: blur(35px); opacity:.45;
+      background:
+        conic-gradient(from 240deg at 50% 50%,
+          rgba(124,92,255,.35),
+          rgba(37,208,255,.30),
+          rgba(57,217,138,.22),
+          rgba(255,209,102,.20),
+          rgba(124,92,255,.35));
+      animation: swirl 18s linear infinite;
+      transform-origin:center;
+    }
+    @keyframes swirl{ to{ transform: rotate(360deg);} }
+
+    header{
+      padding:28px 18px 18px;
+      max-width:1120px;
+      margin:0 auto;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:14px;
+    
+ flex-wrap: wrap;
+ 
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+    .brand{display:flex; flex-direction:column; gap:6px; flex:1;}
+    .brand h1{margin:0; font-size:clamp(22px,3.5vw,34px); letter-spacing:-.03em;}
+    .brand p{margin:0; color:var(--muted); max-width:54ch; line-height:1.45}
+
+    .pill{
+  margin-left: auto;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:999px;
+      padding:10px 12px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      min-width: 0;
+      justify-content: space-between;
+    
+ flex-wrap: wrap;
+ max-width: 100%;
+ }
+    .pill .status{display:flex; align-items:center; gap:10px; font-size:13px; color:var(--muted); white-space:nowrap;}
+    .dot{width:10px;height:10px;border-radius:50%; background:var(--warn); box-shadow:0 0 0 4px rgba(255,209,102,.18)}
+    .dot.ok{background:var(--good); box-shadow:0 0 0 4px rgba(57,217,138,.20)}
+    .dot.bad{background:var(--bad); box-shadow:0 0 0 4px rgba(255,92,119,.22)}
+
+    .langWrap{display:flex; align-items:center; padding: 0 4px;}
+    #langSelect{
+      border-radius: 999px;
+      padding: 8px 10px;
+      border:1px solid var(--stroke);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      outline:none;
+      font-weight: 700;
+      cursor:pointer;
+    }
+    @media (prefers-color-scheme: light){ #langSelect{background: rgba(255,255,255,.7);} }
+
+    .clock{display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:2px; padding:0 6px; min-width:0;}
+    #clockTime{font-family:var(--mono); font-size:14px; font-weight:800; letter-spacing:.02em; line-height:1;}
+    #clockDate{font-family:var(--mono); font-size:11px; color:var(--muted2); line-height:1.1;}
+
+    .pill button{
+      border:1px solid var(--stroke);
+      background: linear-gradient(135deg, var(--g1), var(--g2));
+      color:var(--text);
+      padding:8px 12px;
+      border-radius:999px;
+      cursor:pointer;
+      font-weight:600;
+      letter-spacing:.01em;
+      transition: transform .08s ease, opacity .2s ease;
+      white-space:nowrap;
+    }
+    .pill button:hover{opacity:.92}
+    .pill button:active{transform:scale(.98)}
+
+    main{
+      max-width:1120px;
+      margin:0 auto;
+      padding:0 18px 28px;
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap:16px;
+    }
+    @media (max-width: 980px){
+      header{flex-direction:column; align-items:stretch}
+      .pill{
+  margin-left: auto;min-width:unset}
+      main{grid-template-columns:1fr}
+      .clock{align-items:flex-start}
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius2);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow:hidden;
+      position:relative;
+    }
+    .card .inner{padding:18px}
+
+    .subhead{margin-top:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+    .place{display:flex; flex-direction:column; gap:2px;}
+    .place h2{margin:0; font-size:18px; letter-spacing:-.02em}
+    .place p{margin:0; color:var(--muted); font-family:var(--mono); font-size:12px}
+
+    .search{position:relative; display:flex; gap:8px; align-items:center; flex: 1 1 420px; justify-content:flex-end;}
+    .search input{width:min(520px,100%); padding:12px 12px; border-radius:14px; border:1px solid var(--stroke);
+      background: rgba(0,0,0,.14); color:var(--text); outline:none;}
+    @media (prefers-color-scheme: light){ .search input{background: rgba(255,255,255,.55)} }
+
+    .search button{padding:12px 14px; border-radius:14px; border:1px solid var(--stroke);
+      background: linear-gradient(135deg, var(--g1), var(--g2)); color:var(--text);
+      cursor:pointer; font-weight:700; transition: transform .08s ease, opacity .2s ease; white-space:nowrap;}
+    .search button:hover{opacity:.92}
+    .search button:active{transform:scale(.98)}
+
+    /* disambiguation dropdown */
+    .choices{position:absolute; right:0; top:56px; width:min(520px,100%); max-height:320px; overflow:auto; border-radius:16px;
+      background: rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.18); box-shadow:0 24px 70px rgba(0,0,0,.45);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding:6px; z-index:20;}
+    @media (prefers-color-scheme: light){
+      .choices{background: rgba(255,255,255,.92); border:1px solid rgba(10,20,40,.12); box-shadow:0 24px 70px rgba(10,20,40,.18);}
+    }
+    .choiceHint{margin: 6px 10px 8px; font-size:11px; color:var(--muted2);}
+    .choiceItem{display:flex; flex-direction:column; gap:2px; padding:10px 12px; border-radius:12px; cursor:pointer; border:1px solid transparent;}
+    .choiceItem:hover{background: rgba(124,92,255,.16); border-color: rgba(124,92,255,.22);}
+    .choiceTop{font-weight:800; letter-spacing:-.01em}
+    .choiceSub{font-family:var(--mono); font-size:11px; color:var(--muted2)}
+
+    .top{display:flex; gap:18px; align-items:stretch; justify-content:space-between; flex-wrap:wrap; margin-top:14px;}
+    .now{display:flex; gap:14px; align-items:center; min-width:320px; flex: 1 1 auto;}
+    .icon{width:72px;height:72px; border-radius:20px; display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--g1), var(--g2)); border:1px solid var(--stroke);}
+    .temp{display:flex; flex-direction:column; gap:2px;}
+    .temp .value{font-size:clamp(34px,4.4vw,56px); letter-spacing:-.04em; line-height:1; margin:0;}
+    .temp .desc{color:var(--muted); margin:0; font-size:14px}
+
+    .meta{display:flex; flex-direction:column; gap:8px; min-width:240px; flex: 0 1 320px;}
+    .meta .row{display:flex; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:14px;
+      background: var(--card2); border:1px solid var(--stroke); font-size:14px;}
+    .meta .row span{color:var(--muted)}
+
+    .grid{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:10px; margin-top:14px;}
+    @media (max-width:720px){ .grid{grid-template-columns:repeat(2, minmax(0,1fr));} }
+
+    .tile{background: var(--card2); border:1px solid var(--stroke); border-radius: var(--radius); padding:12px; display:flex; flex-direction:column; gap:8px; min-height:88px;}
+    .tile .k{color:var(--muted); font-size:12px; letter-spacing:.02em}
+    .tile .v{font-size:18px; font-weight:750; letter-spacing:-.02em}
+    .tile .s{color:var(--muted2); font-size:12px}
+
+    
+:focus-visible{outline:2px solid rgba(37,208,255,.85); outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important}
+ 
+/* Theme background layer */
+#userBg{position:fixed; inset:0; z-index:-2; background-position:center; background-repeat:no-repeat; background-size:cover; opacity:.64; pointer-events:none; filter:saturate(1.22) contrast(1.10);}
+ .aurora{display:none}
+}
+.tile.intel{grid-column: span 2; min-height: 110px}
+@media (max-width:720px){.tile.intel{grid-column: span 2}}
+.sparkTip{position:absolute; left:18px; top:14px; padding:10px 12px; border-radius:14px; background: rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.18);
+  color: rgba(255,255,255,.92); font-size:12px; line-height:1.35; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgba(0,0,0,.35); pointer-events:none; transform: translateY(-4px);
+}
+@media (prefers-color-scheme: light){.sparkTip{background: rgba(255,255,255,.92); border:1px solid rgba(10,20,40,.12); color: rgba(10,18,34,.92); box-shadow: 0 18px 50px rgba(10,20,40,.18)}}
+.chartWrap{position:relative}
+.chartWrap{margin-top:12px; background: linear-gradient(180deg, color-mix(in srgb, var(--g1) 40%, transparent), color-mix(in srgb, var(--g2) 20%, transparent)); border-top:1px solid var(--stroke); padding:14px 18px 18px;}
+    .chartHead{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+    .chartHead h3{margin:0; font-size:14px; color:var(--muted); font-weight:700; letter-spacing:.02em; text-transform:uppercase}
+    .chartHead .hint{font-size:12px; color:var(--muted2)}
+
+    .forecast{display:flex; flex-direction:column; gap:12px;}
+    .forecast .list{display:flex; flex-direction:column; gap:10px;}
+    .day{display:grid; grid-template-columns:90px 1fr 100px; gap:12px; align-items:center; padding:12px; border-radius: var(--radius);
+      background: var(--card2); border:1px solid var(--stroke);}
+    .day .d{font-weight:800; letter-spacing:-.02em}
+    .day .w{color:var(--muted); font-size:12px}
+    .bar{height:8px; border-radius:999px; background: rgba(255,255,255,.10); overflow:hidden; border:1px solid var(--stroke);}
+    .bar>i{display:block; height:100%; width:50%; background: linear-gradient(90deg, rgba(37,208,255,.55), rgba(124,92,255,.55)); border-radius:999px;}
+    .range{text-align:right; font-family:var(--mono); font-size:12px; color:var(--muted);}
+
+    .footer{margin-top:10px; padding:14px 18px 18px; color:var(--muted2); font-size:12px; line-height:1.45; border-top:1px solid var(--stroke);}
+
+    .toast{position:fixed; right:16px; bottom:16px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.18);
+      color: rgba(255,255,255,.92); padding:12px 14px; border-radius:14px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0,0,0,.35); max-width:360px; transform: translateY(12px); opacity:0; pointer-events:none;
+      transition: opacity .25s ease, transform .25s ease; font-size:13px; z-index:50;}
+    .toast.show{opacity:1; transform: translateY(0)}
+
+    svg{max-width:100%}
+    a{color:inherit}
+  
+@media (max-width: 520px){
+  .pill{
+  margin-left: auto;gap:8px;}
+  .langWrap{width:100%;}
+  #langSelect{width:100%;}
+  .clock{width:100%; align-items:flex-start;}
+  .pill button{width:100%;}
+}
+
+
+
+/* --- World comparison section (iOS-style cards) --- */
+.worldCompare{ grid-column: 1 / -1; }
+.worldHead{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+.worldHead h2{margin:0; font-size:18px; letter-spacing:-.02em}
+.worldHead .hint{font-size:12px; color:var(--muted2)}
+.worldList{display:flex; flex-direction:column; gap:12px; margin-top:12px;}
+.worldItem{position:relative; overflow:hidden; border-radius:26px; padding:14px 16px; border:1px solid var(--stroke);
+  background: radial-gradient(900px 220px at 20% 0%, rgba(255,255,255,.16), transparent 55%),
+              radial-gradient(700px 180px at 80% 30%, rgba(37,208,255,.18), transparent 60%),
+              linear-gradient(135deg, rgba(124,92,255,.22), rgba(37,208,255,.12));
+  box-shadow: 0 18px 55px rgba(0,0,0,.28);
+}
+@media (prefers-color-scheme: light){ .worldItem{box-shadow: 0 18px 55px rgba(10,20,40,.16)} }
+.worldItem::after{content:''; position:absolute; inset:-2px;
+  background: radial-gradient(420px 220px at 65% 25%, rgba(255,255,255,.12), transparent 60%);
+  pointer-events:none;
+}
+.worldTop{display:flex; align-items:flex-start; justify-content:space-between; gap:14px;}
+.worldLeftRow{display:flex; align-items:center; gap:10px; min-width:0;}
+.worldIcon{width:34px;height:34px; display:grid; place-items:center; opacity:.92}
+.worldCity{display:flex; flex-direction:column; gap:4px; min-width:0;}
+.worldCity .name{font-weight:850; letter-spacing:-.02em; font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.worldCity .sub{display:flex; flex-direction:column; gap:2px; font-family:var(--mono); font-size:12px; color:var(--muted);}
+.worldCity .sub .desc{font-family:var(--sans); font-size:12px; color:var(--muted);}
+.worldTemp{display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex:0 0 auto;}
+.worldTemp .t{font-size:44px; line-height:1; letter-spacing:-.04em; font-weight:900;}
+.worldTemp .lh{font-family:var(--mono); font-size:12px; color:var(--muted);}
+
+
+/* === Nature-themed glow & motion + readability + accents === */
+#userBg .halo, #userBg .glow{position:fixed; inset:-10vh -10vw; z-index:-2; pointer-events:none; mix-blend-mode:screen;}
+#userBg .halo{opacity:.58}
+#userBg .glow{opacity:.42}
+@keyframes pulseA{0%,100%{opacity:.45}50%{opacity:.85}}
+@keyframes floatA{0%{transform:translate3d(-2%,0,0)}50%{transform:translate3d(2%,-2%,0)}100%{transform:translate3d(-2%,0,0)}}
+@keyframes floatB{0%{transform:translate3d(1%,1%,0)}50%{transform:translate3d(-1%,-1.5%,0)}100%{transform:translate3d(1%,1%,0)}}
+@media (prefers-reduced-motion: reduce){ #userBg .halo, #userBg .glow{animation:none !important} }
+body{ -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+.brand h1, .place h2, .worldCity .name, .worldTemp .t, .temp .value{ text-shadow:0 1px 1px rgba(0,0,0,.28); }
+#spark text{ fill: rgba(255,255,255,.78) !important; }
+@media (prefers-color-scheme: light){ .brand h1, .place h2, .worldCity .name, .worldTemp .t, .temp .value{ text-shadow:0 1px 1px rgba(10,18,34,.16); } }
+.tile .k{ color: color-mix(in srgb, var(--g1) 68%, var(--text)); }
+.card{ box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--g1) 20%, transparent); }
+.worldItem{ border-color: color-mix(in srgb, var(--g1) 16%, var(--stroke)); }
+/* 7-day forecast: fullscreen alignment & sizing */
+@media (min-width: 1280px){
+  .forecast .list{ gap:14px; }
+  .forecast .day{ grid-template-columns:120px 1fr 120px; padding:16px 16px; min-height:88px; }
+  .forecast .day .d{ font-size:16px; }
+  .forecast .day .w{ font-size:13px; }
+}
+
+
+/* Theme-linked surface overlays for all modules */
+.card, .tile, .meta .row, .worldItem, .choices, .pill, .search input{
+  background-image: var(--surfaceGrad), none; /* Stack on top of existing background */
+  background-blend-mode: overlay;
+}
+/* Avoid visual gaps on large viewports */
+@media (min-width: 1280px){
+  .forecast .day{ min-height: clamp(88px, 9vh, 132px); }
+  main{ align-items:start; }
+}
+/* Slightly denser vertical rhythm at desktop to reduce blank bands */
+@media (min-width: 1120px){
+  main{ gap:14px; }
+}
+
+
+
+/* --- Motion polish (entrance + hover) --- */
+body.js .card, body.js .worldItem, body.js .tile{opacity:0; transform:translateY(14px);}
+body.js.reveal .card, body.js.reveal .worldItem, body.js.reveal .tile{opacity:1; transform:none; transition:opacity .6s ease, transform .6s cubic-bezier(.2,.9,.2,1);}
+body.js.reveal main > *:nth-child(1){transition-delay:.02s;}
+body.js.reveal main > *:nth-child(2){transition-delay:.07s;}
+body.js.reveal main > *:nth-child(3){transition-delay:.12s;}
+.card, .worldItem, .tile{will-change:transform;}
+.card:hover{transform:translateY(-2px);}
+.tile:hover, .worldItem:hover{transform:translateY(-3px);}
+@media (prefers-reduced-motion: reduce){
+  body.js .card, body.js .worldItem, body.js .tile{opacity:1; transform:none;}
+  .card:hover, .tile:hover, .worldItem:hover{transform:none;}
+}
+
+</style>
+</head>
+<body>
+  <div id="userBg" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header>
+    <div class="brand">
+      <h1 id="brandTitle">Weather, beautifully live</h1>
+      <p id="brandSubtitle">Real-time conditions + 7-day outlook. Use your current location, or search any city.</p>
+    </div>
+
+    <div class="pill" role="status" aria-live="polite">
+      <div class="status">
+        <span class="dot" id="netDot"></span>
+        <span id="statusText">Ready</span>
+      </div>
+      <div class="langWrap" aria-label="Language">
+        <select id="langSelect" title="Language">
+          <option value="en">English</option>
+          <option value="zh-Hans">简体中文</option>
+          <option value="zh-Hant">繁體中文</option>
+          <option value="fr">Français</option>
+          <option value="ja">日本語</option>
+          
+          
+          
+          
+        </select>
+      </div>
+      <button id="btnTheme" title="Switch theme">Theme</button>
+  <div class="clock" aria-label="Real-time clock">
+        <div id="clockTime">--:--:--</div>
+        <div id="clockDate">---</div>
+      </div>
+      <button id="btnUnits" title="Toggle units">°C / km/h</button>
+      <button id="btnLocate" title="Use your device location">Use my location</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Current weather">
+      <div class="inner">
+        <div class="subhead">
+          <div class="place">
+            <h2 id="placeName">—</h2>
+            <p id="coords">lat —, lon —</p>
+          </div>
+          <div class="search" role="search">
+            <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Search city or postcode (e.g., Geelong, 3220, Tokyo)…" />
+            <button id="btnSearch">Search</button>
+            <div id="choices" class="choices" role="listbox" aria-label="Choose a location" hidden></div>
+          </div>
+        </div>
+
+        <div class="top">
+          <div class="now">
+            <div class="icon" id="wxIcon" aria-hidden="true"></div>
+            <div class="temp">
+              <p class="value" id="temp">—°</p>
+              <p class="desc" id="summary">—</p>
+            </div>
+          </div>
+
+          <div class="meta" aria-label="Details">
+            <div class="row"><span id="lblFeels">Feels like</span><strong id="feels">—</strong></div>
+            <div class="row"><span id="lblHumidity">Humidity</span><strong id="humid">—</strong></div>
+            <div class="row"><span id="lblWind">Wind</span><strong id="wind">—</strong></div>
+          </div>
+        </div>
+
+        <div class="grid" aria-label="Highlights">
+          <div class="tile"><div class="k" id="lblPrecip">Precipitation</div><div class="v" id="precip">—</div><div class="s" id="subPrecip">Current</div></div>
+
+<!-- Today's Intelligence -->
+<div class="tile intel">
+  <div class="k" id="lblIntel">Today’s intelligence</div>
+  <div class="s" id="intelActivity">—</div>
+  <div class="s" id="intelFeels">—</div>
+  <div class="s" id="intelMood">—</div>
+  <div class="s" id="intelPacking">—</div>
+  <div class="s" id="intelHeadsUp">—</div>
+</div>
+
+          <div class="tile"><div class="k" id="lblCloud">Cloud cover</div><div class="v" id="cloud">—</div><div class="s" id="subCloud">Current</div></div>
+          <div class="tile"><div class="k" id="lblDayNight">Day / Night</div><div class="v" id="day">—</div><div class="s" id="subDayNight">From weather model</div></div>
+          <div class="tile"><div class="k" id="lblUpdated">Last updated</div><div class="v" id="updated">—</div><div class="s" id="tz">—</div></div>
+        </div>
+      </div>
+
+      <div class="chartWrap" aria-label="Next 24 hours">
+        <div class="chartHead">
+          <h3 id="chartTitle">Next 24 hours (temperature)</h3>
+          <div class="hint" id="hourHint">—</div>
+        </div>
+        <svg id="spark" viewBox="0 0 800 140" preserveAspectRatio="none" aria-label="Temperature sparkline">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="rgba(37,208,255,.75)"/>
+              <stop offset="1" stop-color="rgba(124,92,255,.75)"/>
+            </linearGradient>
+            <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="rgba(124,92,255,.28)"/>
+              <stop offset="1" stop-color="rgba(37,208,255,.04)"/>
+            </linearGradient>
+          </defs>
+          <path id="sparkFill" d="" fill="url(#fill)" stroke="none"></path>
+          <path id="sparkLine" d="" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round"></path>
+          <g id="sparkDots"></g>
+        </svg>
+      <div class="sparkTip" id="sparkTip" hidden></div>
+
+      </div>
+
+      <div class="footer">
+        <div id="footerTip"><strong>Tip:</strong> Location access requires a <em>secure context</em> (HTTPS) or <code>localhost</code>. If you open this file via <code>file://</code>, some browsers may block geolocation.</div>
+        <div id="footerSource" style="margin-top:6px">Data source: Open‑Meteo (free, no API key). Refreshes every 10 minutes while open.</div>
+      </div>
+    </section>
+
+    <aside class="card forecast" aria-label="7-day forecast">
+      <div class="inner">
+        <h2 style="margin:0 0 8px; font-size:18px; letter-spacing:-.02em"><span id="outlookTitle">7‑day outlook</span></h2>
+        <div class="list" id="days"></div>
+      </div>
+    </aside>
+
+  <section class="card worldCompare" aria-label="World comparison">
+    <div class="inner">
+      <div class="worldHead">
+        <h2><span id="worldTitle">World comparison</span></h2>
+        <div class="hint" id="worldHint">Local time + current conditions</div>
+      </div>
+      <div class="worldList" id="worldList" aria-label="World cities list"></div>
+    </div>
+  </section>
+
+  </main>
+
+  <div class="toast" id="toast" role="alert"></div>
+
+<script>
+(() => {
+  document.body.classList.add('js');
+  // Small delay so transitions can pick up computed styles
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('reveal')));
+  // Safety: surface script errors in UI (helps avoid “blank page”)
+  window.addEventListener('error', (e) => {
+    const t = document.getElementById('toast');
+    if (t){
+      t.textContent = 'Script error: ' + (e?.message || 'unknown');
+      t.classList.add('show');
+    }
+  });
+
+  const $ = (id) => document.getElementById(id);
+
+  const ui = {
+   userBg: $('userBg'),
+   btnTheme: $('btnTheme'),
+    netDot: $('netDot'),
+    statusText: $('statusText'),
+    btnLocate: $('btnLocate'),
+    btnSearch: $('btnSearch'),
+    q: $('q'),
+    choices: $('choices'),
+    langSelect: $('langSelect'),
+    placeName: $('placeName'),
+    coords: $('coords'),
+    wxIcon: $('wxIcon'),
+    temp: $('temp'),
+    summary: $('summary'),
+    feels: $('feels'),
+    humid: $('humid'),
+    wind: $('wind'),
+    precip: $('precip'),
+    cloud: $('cloud'),
+    day: $('day'),
+    updated: $('updated'),
+    tz: $('tz'),
+    hourHint: $('hourHint'),
+    days: $('days'),
+    sparkLine: $('sparkLine'),
+    sparkFill: $('sparkFill'),
+    sparkDots: $('sparkDots'),
+    toast: $('toast'),
+    clockTime: $('clockTime'),
+    clockDate: $('clockDate'),
+  worldList: $('worldList'),
+    btnUnits: $('btnUnits'),
+    sparkTip: $('sparkTip'),
+    intelActivity: $('intelActivity'),
+    intelFeels: $('intelFeels'),
+    intelMood: $('intelMood'),
+    intelPacking: $('intelPacking'),
+    intelHeadsUp: $('intelHeadsUp')
+  };
+
+  let state = {
+    lat: null,
+    lon: null,
+    label: '—',
+    tz: 'auto',
+    timer: null,
+    candidates: [],
+    lang: 'en',
+    locale: 'en',
+    langApi: 'en',
+    units: 'metric',
+    lastData: null,
+    hourly: null
+  };
+
+  // --- i18n (UI language)
+  const LANG_META = {
+    'en': {locale:'en', api:'en', accept:'en'},
+    'zh-Hans': {locale:'zh-Hans', api:'zh', accept:'zh-CN',
+  worldTitle: '全球对比',
+  worldHint: '各地时间 + 当前天气',
+  myLocation: '我的位置',
+  low: '低',
+  high: '高'
+},
+    'zh-Hant': {locale:'zh-Hant', api:'zh', accept:'zh-TW',
+  worldTitle: '全球對比',
+  worldHint: '各地時間 + 目前天氣',
+  myLocation: '我的位置',
+  low: '低',
+  high: '高'
+},
+    'fr': {locale:'fr', api:'fr', accept:'fr'},
+    'ja': {locale:'ja', api:'ja', accept:'ja'},
+    
+    
+    
+    
+  };
+
+  const I18N = {
+    en: {
+      brandTitle: 'Weather, beautifully live',
+      brandSubtitle: 'Real-time conditions + 7-day outlook. Use your current location, or search any city.',
+      useMyLocation: 'Use my location',
+      search: 'Search',
+      searchPlaceholder: 'Search city or postcode (e.g., Geelong, 3220, Tokyo)…',
+      feelsLike: 'Feels like', humidity: 'Humidity', wind: 'Wind',
+      precipitation: 'Precipitation', cloudCover: 'Cloud cover', dayNight: 'Day / Night', updated: 'Last updated',
+      current: 'Current', fromModel: 'From weather model',
+      chartTitle: 'Next 24 hours (temperature)', outlookTitle: '7-day outlook',
+      tip: 'Tip:',
+      footerTip: 'Location access requires a secure context (HTTPS) or localhost. If you open this file via file://, some browsers may block geolocation.',
+      footerSource: 'Data source: Open‑Meteo (free, no API key). Refreshes every 10 minutes while open.',
+      statusReady: 'Ready', statusFetching: 'Fetching latest weather…', statusSearching: 'Searching location…',
+      statusChoose: 'Choose a matching location', statusLive: 'Live • auto refresh every 10 min',
+      statusRequestLoc: 'Requesting location permission…', statusLocDenied: 'Location denied / unavailable',
+      offlineError: 'Offline / error',
+      toastTypeCity: 'Type a city name or postcode first.', toastLocFail: 'Location access failed. You can still search by city or postcode.', toastNoGeo: 'Geolocation is not supported in this browser.',
+      toastShowFor: 'Showing weather for {place}',
+      multiFound: 'Multiple matches found ({n}). Choose the correct one:',
+      yourLocation: 'Your location',
+      day: 'Day', night: 'Night',
+      wxClear:'Clear', wxMostlyClear:'Mostly clear', wxCloudy:'Cloudy', wxFog:'Fog', wxDrizzle:'Drizzle', wxRain:'Rain', wxSnow:'Snow', wxShowers:'Showers', wxSnowShowers:'Snow showers', wxThunder:'Thunderstorm', wxMixed:'Mixed',
+      range24: 'Range: {min}° → {max}° (next 24h)',
+  worldTitle: 'World comparison',
+  worldHint: 'Local time + current conditions',
+  myLocation: 'My Location',
+  low: 'L',
+  high: 'H'
+},
+    'zh-Hans': {
+      brandTitle: '实时天气 · 优雅面板',
+      brandSubtitle: '实时天气 + 7 天预报。使用当前位置或搜索城市。',
+      useMyLocation: '使用我的位置',
+      search: '搜索',
+      searchPlaceholder: '搜索城市或邮编（如：苏州、3220、东京）…',
+      feelsLike: '体感温度', humidity: '湿度', wind: '风',
+      precipitation: '降水', cloudCover: '云量', dayNight: '昼 / 夜', updated: '更新时间',
+      current: '当前', fromModel: '来自天气模型',
+      chartTitle: '未来 24 小时（气温）', outlookTitle: '7 天预报',
+      tip: '提示：',
+      footerTip: '定位需要安全环境（HTTPS）或 localhost。直接用 file:// 打开时，部分浏览器会阻止定位。',
+      footerSource: '数据来源：Open‑Meteo（免费，无需 API Key）。页面打开时每 10 分钟自动刷新。',
+      statusReady: '就绪', statusFetching: '正在获取最新天气…', statusSearching: '正在搜索位置…',
+      statusChoose: '请选择匹配的位置', statusLive: '实时 • 每 10 分钟自动刷新',
+      statusRequestLoc: '正在请求定位权限…', statusLocDenied: '定位被拒绝 / 不可用',
+      offlineError: '离线 / 错误',
+      toastTypeCity: '请先输入城市名或邮编。', toastLocFail: '定位失败。你仍然可以搜索城市或邮编。', toastNoGeo: '此浏览器不支持定位。',
+      toastShowFor: '正在显示 {place} 的天气',
+      multiFound: '找到多个结果（{n}），请选择正确位置：',
+      yourLocation: '你的位置',
+      day: '白天', night: '夜间',
+      wxClear:'晴', wxMostlyClear:'晴间多云', wxCloudy:'多云', wxFog:'雾', wxDrizzle:'毛毛雨', wxRain:'雨', wxSnow:'雪', wxShowers:'阵雨', wxSnowShowers:'阵雪', wxThunder:'雷暴', wxMixed:'混合',
+      range24: '范围：{min}° → {max}°（未来 24 小时）'
+    },
+    'zh-Hant': {
+      brandTitle: '即時天氣 · 優雅面板',
+      brandSubtitle: '即時天氣 + 7 天預報。使用目前位置或搜尋城市。',
+      useMyLocation: '使用我的位置',
+      search: '搜尋',
+      searchPlaceholder: '搜尋城市或郵遞區號（如：蘇州、3220、東京）…',
+      feelsLike: '體感溫度', humidity: '濕度', wind: '風',
+      precipitation: '降水', cloudCover: '雲量', dayNight: '晝 / 夜', updated: '更新時間',
+      current: '目前', fromModel: '來自天氣模型',
+      chartTitle: '未來 24 小時（氣溫）', outlookTitle: '7 天預報',
+      tip: '提示：',
+      footerTip: '定位需要安全環境（HTTPS）或 localhost。若以 file:// 開啟，部分瀏覽器可能會阻止定位。',
+      footerSource: '資料來源：Open‑Meteo（免費，無需 API Key）。頁面開啟時每 10 分鐘自動刷新。',
+      statusReady: '就緒', statusFetching: '正在取得最新天氣…', statusSearching: '正在搜尋位置…',
+      statusChoose: '請選擇匹配的位置', statusLive: '即時 • 每 10 分鐘自動刷新',
+      statusRequestLoc: '正在請求定位權限…', statusLocDenied: '定位被拒絕 / 不可用',
+      offlineError: '離線 / 錯誤',
+      toastTypeCity: '請先輸入城市或郵遞區號。', toastLocFail: '定位失敗。仍可搜尋城市或郵遞區號。', toastNoGeo: '此瀏覽器不支援定位。',
+      toastShowFor: '正在顯示 {place} 的天氣',
+      multiFound: '找到多個結果（{n}），請選擇正確位置：',
+      yourLocation: '你的位置',
+      day: '白天', night: '夜間',
+      wxClear:'晴', wxMostlyClear:'晴時多雲', wxCloudy:'多雲', wxFog:'霧', wxDrizzle:'毛毛雨', wxRain:'雨', wxSnow:'雪', wxShowers:'陣雨', wxSnowShowers:'陣雪', wxThunder:'雷暴', wxMixed:'混合',
+      range24: '範圍：{min}° → {max}°（未來 24 小時）'
+    },
+    fr: {
+      brandTitle: 'Météo en direct, avec élégance',
+      brandSubtitle: 'Conditions en temps réel + prévisions sur 7 jours. Utilisez votre position ou recherchez une ville.',
+      useMyLocation: 'Utiliser ma position',
+      search: 'Rechercher',
+      searchPlaceholder: 'Ville ou code postal (ex : Paris, 75001, Tokyo)…',
+      feelsLike: 'Ressenti', humidity: 'Humidité', wind: 'Vent',
+      precipitation: 'Précipitations', cloudCover: 'Couverture nuageuse', dayNight: 'Jour / Nuit', updated: 'Dernière mise à jour',
+      current: 'Actuel', fromModel: 'Selon le modèle météo',
+      chartTitle: 'Prochaines 24 h (température)', outlookTitle: 'Prévisions 7 jours',
+      tip: 'Astuce :',
+      footerTip: 'La géolocalisation nécessite HTTPS ou localhost. En file://, certains navigateurs peuvent la bloquer.',
+      footerSource: 'Source des données : Open‑Meteo (gratuit, sans clé API). Actualisation toutes les 10 minutes.',
+      statusReady: 'Prêt', statusFetching: 'Récupération de la météo…', statusSearching: 'Recherche du lieu…',
+      statusChoose: 'Choisissez un lieu', statusLive: 'En direct • actualisation 10 min',
+      statusRequestLoc: 'Demande d’autorisation de localisation…', statusLocDenied: 'Localisation refusée / indisponible',
+      offlineError: 'Hors ligne / erreur',
+      toastTypeCity: 'Saisissez d’abord une ville ou un code postal.', toastLocFail: 'Localisation impossible. Vous pouvez toujours rechercher une ville.', toastNoGeo: 'La géolocalisation n’est pas prise en charge.',
+      toastShowFor: 'Affichage de la météo pour {place}',
+      multiFound: 'Plusieurs résultats ({n}). Choisissez le bon :',
+      yourLocation: 'Votre position',
+      day: 'Jour', night: 'Nuit',
+      wxClear:'Dégagé', wxMostlyClear:'Peu nuageux', wxCloudy:'Nuageux', wxFog:'Brouillard', wxDrizzle:'Bruine', wxRain:'Pluie', wxSnow:'Neige', wxShowers:'Averses', wxSnowShowers:'Averses de neige', wxThunder:'Orage', wxMixed:'Variable',
+      range24: 'Plage : {min}° → {max}° (24 h)',
+  worldTitle: 'Comparaison mondiale',
+  worldHint: 'Heure locale + météo actuelle',
+  myLocation: 'Ma position',
+  low: 'B',
+  high: 'H'
+},
+    ja: {
+      brandTitle: 'ライブ天気 · エレガント',
+      brandSubtitle: '現在の天気と7日間予報。現在地または都市検索。',
+      useMyLocation: '現在地を使用',
+      search: '検索',
+      searchPlaceholder: '都市名または郵便番号（例：東京、100-0001）…',
+      feelsLike: '体感', humidity: '湿度', wind: '風',
+      precipitation: '降水', cloudCover: '雲量', dayNight: '昼 / 夜', updated: '更新',
+      current: '現在', fromModel: 'モデル推定',
+      chartTitle: '次の24時間（気温）', outlookTitle: '7日間予報',
+      tip: 'ヒント：',
+      footerTip: '位置情報はHTTPSまたはlocalhostが必要です。file://ではブロックされる場合があります。',
+      footerSource: 'データ：Open‑Meteo（無料・APIキー不要）。10分ごとに自動更新。',
+      statusReady: '準備完了', statusFetching: '最新の天気を取得中…', statusSearching: '場所を検索中…',
+      statusChoose: '候補から選択', statusLive: 'ライブ • 10分ごと更新',
+      statusRequestLoc: '位置情報の許可を要求中…', statusLocDenied: '位置情報が拒否/利用不可',
+      offlineError: 'オフライン / エラー',
+      toastTypeCity: '都市名または郵便番号を入力してください。', toastLocFail: '位置情報に失敗しました。検索は可能です。', toastNoGeo: 'このブラウザーは位置情報に対応していません。',
+      toastShowFor: '{place} の天気を表示',
+      multiFound: '候補が複数あります（{n}）。選択してください：',
+      yourLocation: '現在地',
+      day: '昼', night: '夜',
+      wxClear:'快晴', wxMostlyClear:'晴れ', wxCloudy:'くもり', wxFog:'霧', wxDrizzle:'霧雨', wxRain:'雨', wxSnow:'雪', wxShowers:'にわか雨', wxSnowShowers:'にわか雪', wxThunder:'雷雨', wxMixed:'不安定',
+      range24: '範囲：{min}° → {max}°（24時間）',
+  worldTitle: '世界の比較',
+  worldHint: '各地の時刻 + 現在の天気',
+  myLocation: '現在地',
+  low: '低',
+  high: '高'
+}
+  };
+
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  const fmt = (n, d=0) => (Number.isFinite(n) ? n.toFixed(d) : '—');
+
+  const UNIT_META = {
+    metric: {temp:'°C', speed:'km/h', precip:'mm'},
+    imperial: {temp:'°F', speed:'mph', precip:'in'}
+  };
+  const cToF = (c)=> (c*9/5)+32;
+  const kmhToMph = (k)=> k*0.621371;
+  const mmToIn = (mm)=> mm*0.0393701;
+  const u = ()=> UNIT_META[state.units] || UNIT_META.metric;
+  const tempU = (c)=> state.units==='imperial' ? cToF(Number(c)) : Number(c);
+  const speedU = (k)=> state.units==='imperial' ? kmhToMph(Number(k)) : Number(k);
+  const precipU = (mm)=> state.units==='imperial' ? mmToIn(Number(mm)) : Number(mm);
+  const tempStr = (c,d=0)=> `${fmt(tempU(c),d)}${u().temp}`;
+  const speedStr = (k,d=0)=> `${fmt(speedU(k),d)} ${u().speed}`;
+  const precipStr = (mm,d=1)=> `${fmt(precipU(mm),d)} ${u().precip}`;
+  const degToCompass = (deg) => {
+    if (!Number.isFinite(deg)) return '—';
+    const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+  };
+
+  const toast = (msg) => {
+    ui.toast.textContent = msg;
+    ui.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => ui.toast.classList.remove('show'), 3800);
+  };
+
+ // --- THEME SYSTEM (Nature imagery + hotspots/vignette + animated glows + accents) ---
+ const THEME_I18N = {
+   'en': { theme:'Theme', toast:'Theme · {name}', names: {
+     'Aurora':'Aurora Veil','Ocean Blue':'Ocean Current','Sunset':'Sunset Ember','Forest':'Forest Canopy','Cosmic':'Starfield','Rose':'Rose Garden','Citrus':'Citrus Grove','Ice':'Ice Fjord','Teal Dream':'Teal Lagoon','Graphite':'Basalt Ridge' } },
+   'zh-Hans': { theme:'主题', toast:'主题 · {name}', names: {
+     'Aurora':'极光之幕','Ocean Blue':'海流之蓝','Sunset':'余晖流金','Forest':'森野天幕','Cosmic':'星野晴空','Rose':'玫瑰花园','Citrus':'柑柚果园','Ice':'冰湾','Teal Dream':'青湾泻湖','Graphite':'玄武岩岭' } },
+   'zh-Hant': { theme:'佈景', toast:'佈景 · {name}', names: {
+     'Aurora':'極光之幕','Ocean Blue':'海流之藍','Sunset':'餘暉流金','Forest':'森野天幕','Cosmic':'星野晴空','Rose':'玫瑰花園','Citrus':'柑柚果園','Ice':'冰灣','Teal Dream':'青灣瀉湖','Graphite':'玄武岩嶺' } },
+   'fr': { theme:'Thème', toast:'Thème · {name}', names: {
+     'Aurora':'Voile d\'aurore','Ocean Blue':'Courant océanique','Sunset':'Braise du couchant','Forest':'Canopée','Cosmic':'Ciel étoilé','Rose':'Roseraie','Citrus':'Verger d\'agrumes','Ice':'Fjord glacé','Teal Dream':'Lagon sarcelle','Graphite':'Crête de basalte' } },
+   'ja': { theme:'テーマ', toast:'テーマ · {name}', names: {
+     'Aurora':'極光のヴェール','Ocean Blue':'海流','Sunset':'夕焼けの余燼','Forest':'森の天蓋','Cosmic':'星原','Rose':'バラ園','Citrus':'柑橘の園','Ice':'氷のフィヨルド','Teal Dream':'ティールのラグーン','Graphite':'玄武岩の稜線' } }
+ };
+ function themePack(){ return THEME_I18N[state.lang] || THEME_I18N['en']; }
+ function themeName(key){ const p = themePack(); return (p.names && p.names[key]) || key; }
+ function updateThemeUI(){ if (ui.btnTheme){ ui.btnTheme.textContent = themePack().theme; } }
+ function toastTheme(key){ const p = themePack(); const tpl = (p.toast || 'Theme · {name}'); toast(tpl.replace('{name}', themeName(key))); }
+
+ const THEMES = [
+   { key:'Aurora', bg:
+     'radial-gradient(1200px 700px at 10% 10%, rgba(124,92,255,.55), transparent 55%),'
+     + 'radial-gradient(900px 600px at 80% 15%, rgba(37,208,255,.50), transparent 55%),'
+     + 'radial-gradient(1000px 700px at 40% 90%, rgba(57,217,138,.32), transparent 60%),'
+     + 'radial-gradient(520px 260px at 22% 22%, rgba(255,255,255,.16), transparent 60%),'
+     + 'radial-gradient(620px 300px at 78% 28%, rgba(255,255,255,.12), transparent 65%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, var(--bg0), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(124,92,255,.42)', at:'20% 25%', rx:'700px', ry:'460px', stop:'62%', anim:'pulseA 7s ease-in-out infinite, floatA 26s ease-in-out infinite'},
+       {kind:'halo', color:'rgba(37,208,255,.36)', at:'78% 28%', rx:'760px', ry:'480px', stop:'64%', anim:'pulseA 8s ease-in-out infinite, floatB 30s ease-in-out infinite'}
+     ], accents:{g1:'rgba(124,92,255,.68)', g2:'rgba(37,208,255,.52)'} },
+   { key:'Ocean Blue', bg:
+     'radial-gradient(1000px 520px at 8% 12%, rgba(0,138,255,.50), transparent 55%),'
+     + 'radial-gradient(900px 520px at 85% 20%, rgba(0,220,255,.44), transparent 60%),'
+     + 'radial-gradient(520px 260px at 20% 24%, rgba(255,255,255,.14), transparent 62%),'
+     + 'radial-gradient(600px 300px at 86% 30%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(3,20,40,.85), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(0,160,255,.38)', at:'18% 26%', rx:'680px', ry:'420px', stop:'60%', anim:'pulseA 7.5s ease-in-out infinite, floatA 28s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(0,220,255,.28)', at:'84% 32%', rx:'820px', ry:'520px', stop:'66%', anim:'pulseA 9s ease-in-out infinite, floatB 32s ease-in-out infinite'}
+     ], accents:{g1:'rgba(0,138,255,.66)', g2:'rgba(0,220,255,.50)'} },
+   { key:'Sunset', bg:
+     'radial-gradient(900px 520px at 15% 12%, rgba(255,132,80,.52), transparent 55%),'
+     + 'radial-gradient(900px 520px at 80% 25%, rgba(255,90,150,.44), transparent 60%),'
+     + 'radial-gradient(520px 280px at 24% 20%, rgba(255,255,255,.14), transparent 62%),'
+     + 'radial-gradient(600px 320px at 82% 32%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(40,10,20,.65), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(255,132,80,.40)', at:'22% 22%', rx:'720px', ry:'460px', stop:'60%', anim:'pulseA 6.5s ease-in-out infinite, floatA 24s ease-in-out infinite'},
+       {kind:'halo', color:'rgba(255,90,150,.32)', at:'80% 30%', rx:'720px', ry:'460px', stop:'62%', anim:'pulseA 8.5s ease-in-out infinite, floatB 30s ease-in-out infinite'}
+     ], accents:{g1:'rgba(255,132,80,.64)', g2:'rgba(255,90,150,.48)'} },
+   { key:'Forest', bg:
+     'radial-gradient(1000px 540px at 12% 18%, rgba(46,204,113,.48), transparent 55%),'
+     + 'radial-gradient(900px 540px at 82% 22%, rgba(39,174,96,.38), transparent 60%),'
+     + 'radial-gradient(560px 300px at 22% 26%, rgba(255,255,255,.12), transparent 64%),'
+     + 'radial-gradient(620px 320px at 80% 30%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(8,18,16,.75), var(--bg1))',
+     glows:[
+       {kind:'glow', color:'rgba(46,204,113,.36)', at:'20% 28%', rx:'760px', ry:'500px', stop:'62%', anim:'pulseA 7s ease-in-out infinite, floatA 26s ease-in-out infinite'},
+       {kind:'halo', color:'rgba(39,174,96,.28)', at:'82% 34%', rx:'700px', ry:'460px', stop:'64%', anim:'pulseA 9s ease-in-out infinite, floatB 30s ease-in-out infinite'}
+     ], accents:{g1:'rgba(46,204,113,.62)', g2:'rgba(39,174,96,.46)'} },
+   { key:'Cosmic', bg:
+     'radial-gradient(900px 520px at 18% 10%, rgba(155,81,224,.52), transparent 55%),'
+     + 'radial-gradient(900px 520px at 82% 20%, rgba(52,152,219,.40), transparent 55%),'
+     + 'radial-gradient(520px 280px at 24% 18%, rgba(255,255,255,.14), transparent 62%),'
+     + 'radial-gradient(620px 300px at 80% 28%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(10,8,24,.80), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(155,81,224,.40)', at:'24% 18%', rx:'720px', ry:'480px', stop:'60%', anim:'pulseA 7.5s ease-in-out infinite, floatA 28s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(52,152,219,.30)', at:'80% 28%', rx:'820px', ry:'520px', stop:'66%', anim:'pulseA 9.5s ease-in-out infinite, floatB 32s ease-in-out infinite'}
+     ], accents:{g1:'rgba(155,81,224,.64)', g2:'rgba(52,152,219,.46)'} },
+   { key:'Rose', bg:
+     'radial-gradient(900px 520px at 12% 10%, rgba(255,99,132,.54), transparent 55%),'
+     + 'radial-gradient(900px 520px at 82% 18%, rgba(255,159,177,.36), transparent 55%),'
+     + 'radial-gradient(520px 280px at 22% 20%, rgba(255,255,255,.14), transparent 62%),'
+     + 'radial-gradient(600px 320px at 82% 28%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(30,8,16,.72), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(255,99,132,.40)', at:'20% 20%', rx:'700px', ry:'460px', stop:'60%', anim:'pulseA 6.5s ease-in-out infinite, floatA 24s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(255,159,177,.28)', at:'80% 28%', rx:'760px', ry:'480px', stop:'66%', anim:'pulseA 8.5s ease-in-out infinite, floatB 28s ease-in-out infinite'}
+     ], accents:{g1:'rgba(255,99,132,.62)', g2:'rgba(255,159,177,.42)'} },
+   { key:'Citrus', bg:
+     'radial-gradient(900px 520px at 14% 8%, rgba(255,210,0,.50), transparent 55%),'
+     + 'radial-gradient(900px 520px at 88% 18%, rgba(255,140,0,.42), transparent 55%),'
+     + 'radial-gradient(520px 260px at 22% 18%, rgba(255,255,255,.12), transparent 64%),'
+     + 'radial-gradient(600px 300px at 84% 28%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(24,18,6,.70), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(255,210,0,.40)', at:'18% 16%', rx:'720px', ry:'460px', stop:'60%', anim:'pulseA 6.8s ease-in-out infinite, floatA 24s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(255,140,0,.30)', at:'84% 26%', rx:'780px', ry:'500px', stop:'64%', anim:'pulseA 8.5s ease-in-out infinite, floatB 28s ease-in-out infinite'}
+     ], accents:{g1:'rgba(255,210,0,.62)', g2:'rgba(255,140,0,.46)'} },
+   { key:'Ice', bg:
+     'radial-gradient(900px 520px at 12% 10%, rgba(180,220,255,.50), transparent 55%),'
+     + 'radial-gradient(900px 520px at 80% 22%, rgba(210,240,255,.40), transparent 55%),'
+     + 'radial-gradient(520px 260px at 22% 20%, rgba(255,255,255,.14), transparent 62%),'
+     + 'radial-gradient(600px 300px at 78% 30%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(6,16,28,.70), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(180,220,255,.38)', at:'20% 22%', rx:'720px', ry:'460px', stop:'60%', anim:'pulseA 7.5s ease-in-out infinite, floatA 26s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(210,240,255,.28)', at:'78% 30%', rx:'800px', ry:'520px', stop:'66%', anim:'pulseA 9s ease-in-out infinite, floatB 30s ease-in-out infinite'}
+     ], accents:{g1:'rgba(180,220,255,.62)', g2:'rgba(210,240,255,.46)'} },
+   { key:'Teal Dream', bg:
+     'radial-gradient(900px 520px at 10% 12%, rgba(0,200,180,.50), transparent 55%),'
+     + 'radial-gradient(900px 520px at 84% 20%, rgba(0,160,140,.42), transparent 55%),'
+     + 'radial-gradient(520px 260px at 20% 22%, rgba(255,255,255,.12), transparent 64%),'
+     + 'radial-gradient(600px 300px at 82% 30%, rgba(255,255,255,.10), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.18), transparent 60%),'
+     + 'linear-gradient(180deg, rgba(6,22,22,.72), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(0,200,180,.36)', at:'18% 20%', rx:'740px', ry:'480px', stop:'60%', anim:'pulseA 7s ease-in-out infinite, floatA 26s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(0,160,140,.28)', at:'82% 30%', rx:'800px', ry:'520px', stop:'66%', anim:'pulseA 9s ease-in-out infinite, floatB 32s ease-in-out infinite'}
+     ], accents:{g1:'rgba(0,200,180,.62)', g2:'rgba(0,160,140,.46)'} },
+   { key:'Graphite', bg:
+     'radial-gradient(900px 520px at 12% 12%, rgba(255,255,255,.16), transparent 55%),'
+     + 'radial-gradient(900px 520px at 80% 22%, rgba(255,255,255,.12), transparent 55%),'
+     + 'radial-gradient(520px 260px at 24% 20%, rgba(255,255,255,.10), transparent 64%),'
+     + 'radial-gradient(620px 300px at 78% 30%, rgba(255,255,255,.08), transparent 66%),'
+     + 'radial-gradient(1600px 1200px at 50% 120%, rgba(0,0,0,.22), transparent 58%),'
+     + 'linear-gradient(180deg, var(--bg0), var(--bg1))',
+     glows:[
+       {kind:'halo', color:'rgba(180,180,200,.22)', at:'22% 22%', rx:'760px', ry:'520px', stop:'60%', anim:'pulseA 8s ease-in-out infinite, floatA 28s ease-in-out infinite'},
+       {kind:'glow', color:'rgba(140,140,160,.18)', at:'78% 32%', rx:'820px', ry:'560px', stop:'66%', anim:'pulseA 10s ease-in-out infinite, floatB 34s ease-in-out infinite'}
+     ], accents:{g1:'rgba(200,200,210,.28)', g2:'rgba(140,140,160,.22)'} }
+ ];
+
+ function ensureBgLayer(){
+   if (!ui.userBg){
+     const el = document.createElement('div'); el.id = 'userBg'; el.setAttribute('aria-hidden','true');
+     el.style.position = 'fixed'; el.style.inset = '0'; el.style.zIndex = '-2'; el.style.opacity = '.64'; el.style.pointerEvents = 'none'; el.style.filter = 'saturate(1.22) contrast(1.10)';
+     document.body.prepend(el); ui.userBg = el;
+   }
+ }
+ function buildGlows(theme){ ui.userBg.querySelectorAll('.halo,.glow').forEach(el=>el.remove()); (theme.glows||[]).forEach(g=>{ const d=document.createElement('div'); d.className=g.kind||'halo'; d.style.position='fixed'; d.style.inset='-10vh -10vw'; d.style.zIndex='-2'; d.style.pointerEvents='none'; const at=g.at||'50% 50%'; const rx=g.rx||'600px'; const ry=g.ry||'420px'; const stop=g.stop||'60%'; d.style.background=`radial-gradient(${rx} ${ry} at ${at}, ${g.color||'rgba(255,255,255,.14)'}, transparent ${stop})`; d.style.animation=g.anim||'pulseA 7s ease-in-out infinite, floatA 24s ease-in-out infinite'; ui.userBg.appendChild(d); }); }
+function applyTheme(name){ ensureBgLayer(); const t = THEMES.find(x=>x.key===name) || THEMES[0]; ui.userBg.style.background = t.bg; buildGlows(t);
+  // set accent vars and retint sparkline
+  const root = document.documentElement; if (t.accents){ root.style.setProperty('--g1', t.accents.g1); root.style.setProperty('--g2', t.accents.g2); }
+  try{ const g = document.querySelector('#g'); const fill = document.querySelector('#fill'); if (g){ const stops=g.querySelectorAll('stop'); if (stops[0]) stops[0].setAttribute('stop-color', t.accents?.g1 || 'rgba(37,208,255,.75)'); if (stops[1]) stops[1].setAttribute('stop-color', t.accents?.g2 || 'rgba(124,92,255,.75)'); } if (fill){ const fst=fill.querySelector('stop[offset="0"]'); const snd=fill.querySelector('stop[offset="1"]'); if (fst) fst.setAttribute('stop-color', (t.accents?.g1 || 'rgba(124,92,255,.28)').replace(/\.[0-9]+\)/, '.28)')); if (snd) snd.setAttribute('stop-color', (t.accents?.g2 || 'rgba(37,208,255,.04)').replace(/\.[0-9]+\)/, '.06)')); } }catch(e){}
+  try{ localStorage.setItem('weather_theme', t.key); }catch(e){}
+ }
+ function nextTheme(){ const saved = (()=>{ try{ return localStorage.getItem('weather_theme'); }catch{ return null; } })(); let idx = THEMES.findIndex(x=>x.key===saved); if(idx<0) idx=0; const nxt = THEMES[(idx+1)%THEMES.length]; applyTheme(nxt.key); toastTheme(nxt.key); }
+ if (ui.btnTheme) ui.btnTheme.addEventListener('click', nextTheme);
+ (function initTheme(){ ensureBgLayer(); updateThemeUI(); const saved = (()=>{ try{ return localStorage.getItem('weather_theme'); }catch{ return null; } })(); const initKey = (saved && THEMES.find(x=>x.key===saved)) ? saved : 'Aurora'; applyTheme(initKey); })();
+
+
+  const setStatus = (text, kind='warn') => {
+    ui.statusText.textContent = text;
+    ui.netDot.classList.remove('ok','bad');
+    if (kind === 'ok') ui.netDot.classList.add('ok');
+    else if (kind === 'bad') ui.netDot.classList.add('bad');
+  };
+
+  function t(key, vars){
+    const pack = I18N[state.lang] || I18N.en;
+    let s = pack[key] ?? I18N.en[key] ?? key;
+    if (vars){
+      for (const [k,v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
+    }
+    return s;
+  }
+
+  function setLanguage(lang){
+    state.lang = LANG_META[lang] ? lang : 'en';
+    state.locale = LANG_META[state.lang].locale;
+    state.langApi = LANG_META[state.lang].api;
+try{ localStorage.setItem('weather_lang', state.lang); } catch{}
+    if (ui.langSelect) ui.langSelect.value = state.lang;
+    applyLanguage();
+  }
+
+  function applyLanguage(){
+    $('brandTitle').textContent = t('brandTitle');
+    $('brandSubtitle').textContent = t('brandSubtitle');
+    ui.btnLocate.textContent = t('useMyLocation');
+    ui.btnSearch.textContent = t('search');
+    ui.q.placeholder = t('searchPlaceholder');
+    $('lblFeels').textContent = t('feelsLike');
+    $('lblHumidity').textContent = t('humidity');
+    $('lblWind').textContent = t('wind');
+    $('lblPrecip').textContent = t('precipitation');
+    $('lblCloud').textContent = t('cloudCover');
+    $('lblDayNight').textContent = t('dayNight');
+    $('lblUpdated').textContent = t('updated');
+    $('subPrecip').textContent = t('current');
+    $('subCloud').textContent = t('current');
+    $('subDayNight').textContent = t('fromModel');
+    $('chartTitle').textContent = `${t('chartTitle')} · ${u().temp}`;
+    if (ui.btnUnits) ui.btnUnits.textContent = state.units==='imperial' ? `°F / ${u().speed}` : `°C / ${u().speed}`;
+    $('outlookTitle').textContent = t('outlookTitle');
+  if ($('worldTitle')) $('worldTitle').textContent = t('worldTitle');
+  if ($('worldHint')) $('worldHint').textContent = t('worldHint');
+    $('footerTip').innerHTML = `<strong>${t('tip')}</strong> ${t('footerTip')}`;
+    $('footerSource').textContent = t('footerSource');
+    // refresh texts like clock format
+    startClock();
+  try{ if (typeof updateThemeUI === "function") updateThemeUI(); }catch(e){}
+  }
+
+  const weatherText = (code) => {
+    if (!Number.isFinite(code)) return '—';
+    if (code === 0) return t('wxClear');
+    if ([1,2].includes(code)) return t('wxMostlyClear');
+    if (code === 3) return t('wxCloudy');
+    if ([45,48].includes(code)) return t('wxFog');
+    if (code >= 51 && code <= 57) return t('wxDrizzle');
+    if (code >= 61 && code <= 67) return t('wxRain');
+    if (code >= 71 && code <= 77) return t('wxSnow');
+    if (code >= 80 && code <= 82) return t('wxShowers');
+    if (code >= 85 && code <= 86) return t('wxSnowShowers');
+    if (code >= 95 && code <= 99) return t('wxThunder');
+    return t('wxMixed');
+  };
+
+// ===== Daily Intelligence (NEW FEATURE) =====
+function computeActivity(cur) {
+  if (!cur) return '—';
+  if (cur.precipitation > 0.5) return '☔ Not ideal for outdoor activities';
+  if (cur.wind_speed_10m > 25) return '🌬️ Windy — cycling with caution';
+  if (cur.temperature_2m >= 15 && cur.temperature_2m <= 25)
+    return '🚶 Great conditions for a walk';
+  return 'ℹ️ Moderate outdoor conditions';
+}
+
+function explainFeelsLike(cur) {
+  if (!cur) return '—';
+  if (cur.apparent_temperature < cur.temperature_2m && cur.wind_speed_10m > 20)
+    return 'Feels cooler due to strong wind';
+  if (cur.apparent_temperature > cur.temperature_2m && cur.relative_humidity_2m > 70)
+    return 'Feels warmer because of high humidity';
+  return 'Feels close to actual temperature';
+}
+
+function computeMood(cur) {
+  if (!cur) return '—';
+  if (cur.precipitation > 0.5) return 'A calm, stay‑cosy kind of day';
+  if (cur.temperature_2m > 25) return 'Bright and energetic atmosphere';
+  return 'Balanced and comfortable conditions';
+}
+
+function computePacking(cur) {
+  if (!cur) return '—';
+  const items = [];
+  if (cur.precipitation > 0.3) items.push('umbrella');
+  if (cur.apparent_temperature < 15) items.push('light jacket');
+  if (cur.temperature_2m > 22) items.push('sunglasses');
+  return items.length ? `Packing: ${items.join(', ')}` : 'No special packing needed';
+}
+
+function computeHeadsUp(cur) {
+  if (!cur) return '—';
+  if (cur.wind_speed_10m > 30) return 'Heads‑up: strong winds expected';
+  if (cur.precipitation > 1) return 'Heads‑up: rain likely today';
+  return 'No significant weather warnings';
+}
+
+
+  const iconSvg = (code, isDay=true) => {
+    const c = Number(code);
+    const sun = `
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12Z" fill="rgba(255,209,102,.95)"/>
+        <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="rgba(255,209,102,.85)" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>`;
+    const moon = `
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M21 14.6A8.5 8.5 0 0 1 9.4 3a7.5 7.5 0 1 0 11.6 11.6Z" fill="rgba(124,92,255,.95)"/>
+      </svg>`;
+    const cloud = `
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .7-8.5A6.2 6.2 0 0 0 5.6 8.7 3.9 3.9 0 0 0 7.5 18.5Z" fill="rgba(255,255,255,.85)"/>
+      </svg>`;
+    const rain = `
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7.5 14.3h9.2a4.1 4.1 0 0 0 .7-8.1A6 6 0 0 0 5.6 4.9 3.7 3.7 0 0 0 7.5 14.3Z" fill="rgba(255,255,255,.85)"/>
+        <path d="M8 18l-1 2M12 17l-1 2M16 18l-1 2" stroke="rgba(37,208,255,.9)" stroke-width="2" stroke-linecap="round"/>
+      </svg>`;
+    const storm = `
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7.5 13.8h9.2a4 4 0 0 0 .7-8A6 6 0 0 0 5.6 4.6 3.7 3.7 0 0 0 7.5 13.8Z" fill="rgba(255,255,255,.85)"/>
+        <path d="M12 14l-2 4h2l-1.2 4L16 16h-2l1-2" fill="rgba(255,209,102,.95)"/>
+      </svg>`;
+    const snow = `
+      <svg width="42" height="42" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M7.5 14.3h9.2a4.1 4.1 0 0 0 .7-8.1A6 6 0 0 0 5.6 4.9 3.7 3.7 0 0 0 7.5 14.3Z" fill="rgba(255,255,255,.85)"/>
+        <g stroke="rgba(180,220,255,.95)" stroke-width="1.8" stroke-linecap="round">
+          <path d="M9 18h0"/>
+          <path d="M12 18h0"/>
+          <path d="M15 18h0"/>
+          <path d="M10.5 20h0"/>
+          <path d="M13.5 20h0"/>
+        </g>
+      </svg>`;
+    if (c === 0) return isDay ? sun : moon;
+    if ([1,2,3].includes(c)) return `${isDay ? sun : moon}${cloud}`;
+    if ([45,48].includes(c)) return cloud;
+    if (c >= 51 && c <= 67) return rain;
+    if (c >= 71 && c <= 77) return snow;
+    if (c >= 80 && c <= 82) return rain;
+    if (c >= 85 && c <= 86) return snow;
+    if (c >= 95) return storm;
+    return cloud;
+  };
+
+  const setPlace = ({label, lat, lon}) => {
+    state.label = label;
+    state.lat = lat;
+    state.lon = lon;
+    ui.placeName.textContent = label;
+    ui.coords.textContent = `lat ${lat.toFixed(4)}, lon ${lon.toFixed(4)}`;
+    try{ localStorage.setItem('weather_last_place', JSON.stringify({label, lat, lon})); } catch{}
+  };
+
+  // --- Clock
+  let clockTimer = null;
+  function startClock(){
+    if (clockTimer) clearInterval(clockTimer);
+    const tick = () => {
+      const tz = state.tz && state.tz !== 'auto' ? state.tz : undefined;
+      const now = new Date();
+      const timeFmt = new Intl.DateTimeFormat(state.locale, {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false, timeZone: tz});
+      const dateFmt = new Intl.DateTimeFormat(state.locale, {weekday:'short', year:'numeric', month:'short', day:'2-digit', timeZone: tz});
+      ui.clockTime.textContent = timeFmt.format(now);
+      ui.clockDate.textContent = dateFmt.format(now);
+    };
+    tick();
+    clockTimer = setInterval(tick, 1000);
+  }
+
+  // --- APIs
+
+  // --- World comparison (major cities)
+  const WORLD_CITIES = [
+    { key:'london', label:'London', lat:51.5074, lon:-0.1278 },
+    { key:'paris', label:'Paris', lat:48.8566, lon:2.3522 },
+    { key:'newyork', label:'New York', lat:40.7128, lon:-74.0060 },
+    { key:'losangeles', label:'Los Angeles', lat:34.0522, lon:-118.2437 },
+    { key:'dubai', label:'Dubai', lat:25.2048, lon:55.2708 },
+    { key:'singapore', label:'Singapore', lat:1.3521, lon:103.8198 },
+    { key:'shanghai', label:'Shanghai', lat:31.2304, lon:121.4737 },
+    { key:'tokyo', label:'Tokyo', lat:35.6762, lon:139.6503 },
+    { key:'sydney', label:'Sydney', lat:-33.8688, lon:151.2093 },
+    { key:'saopaulo', label:'São Paulo', lat:-23.5505, lon:-46.6333 }
+  ];
+
+  let worldCache = [];
+  let worldFetchedAt = 0;
+  const WORLD_TTL = 30 * 60 * 1000; // 30 minutes
+  let worldClockTimer = null;
+
+
+  function buildUserWorldItem(userData){
+    if (!userData || !userData.current) return null;
+    const cur = userData.current;
+    const d = userData.daily || {};
+    return {
+      name: cleanLabel(state.label || t('yourLocation')),
+      tz: userData.timezone || state.tz || 'auto',
+      temp: Number(cur.temperature_2m),
+      low: Number(d.temperature_2m_min?.[0]),
+      high: Number(d.temperature_2m_max?.[0]),
+      code: Number(cur.weather_code),
+      isDay: cur.is_day === 1,
+      isUser: true
+    };
+  }
+
+  async function fetchCitySnapshot(lat, lon){
+    const url = new URL('https://api.open-meteo.com/v1/forecast');
+    url.searchParams.set('latitude', lat);
+    url.searchParams.set('longitude', lon);
+    url.searchParams.set('timezone', 'auto');
+    url.searchParams.set('forecast_days', '1');
+    url.searchParams.set('current', 'temperature_2m,weather_code,is_day');
+    url.searchParams.set('daily', 'temperature_2m_max,temperature_2m_min');
+    const res = await fetch(url.toString(), {cache:'no-store'});
+    if (!res.ok) throw new Error(`City request failed (${res.status})`);
+    return res.json();
+  }
+
+  function formatCityTime(timezone){
+    const tz = timezone && timezone !== 'auto' ? timezone : undefined;
+    const now = new Date();
+    return new Intl.DateTimeFormat(state.locale, {hour:'numeric', minute:'2-digit', timeZone: tz}).format(now);
+  }
+
+  function cleanLabel(label){
+    return String(label || '').replace(/\s*\(±.*\)\s*$/,'').trim();
+  }
+
+  function renderWorld(items){
+    if (!ui.worldList) return;
+    ui.worldList.innerHTML = '';
+    items.forEach(it => {
+      const card = document.createElement('div');
+      card.className = 'worldItem';
+
+      const left = document.createElement('div');
+      left.className = 'worldLeftRow';
+
+      const icon = document.createElement('div');
+      icon.className = 'worldIcon';
+      icon.innerHTML = iconSvg(it.code, it.isDay);
+
+      const city = document.createElement('div');
+      city.className = 'worldCity';
+
+      const timeStr = it.isUser ? `${t('myLocation')} • ${formatCityTime(it.tz)}` : formatCityTime(it.tz);
+
+      city.innerHTML = `
+        <div class="name">${it.name}</div>
+        <div class="sub">
+          <div class="time">${timeStr}</div>
+          <div class="desc">${weatherText(it.code)}</div>
+        </div>
+      `;
+
+      left.appendChild(icon);
+      left.appendChild(city);
+
+      const right = document.createElement('div');
+      right.className = 'worldTemp';
+      right.innerHTML = `
+        <div class="t">${tempStr(it.temp,0)}</div>
+        <div class="lh">${t('low')}:${fmt(it.low,0)}°  ${t('high')}:${fmt(it.high,0)}°</div>
+      `;
+
+      const top = document.createElement('div');
+      top.className = 'worldTop';
+      top.appendChild(left);
+      top.appendChild(right);
+
+      card.appendChild(top);
+      ui.worldList.appendChild(card);
+    });
+  }
+
+  function startWorldClock(){
+    if (worldClockTimer) clearInterval(worldClockTimer);
+    worldClockTimer = setInterval(() => {
+  document.body.classList.add('js');
+  // Small delay so transitions can pick up computed styles
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('reveal')));
+      if (worldCache.length) renderWorld(worldCache);
+    }, 60_000);
+  }
+
+  async function refreshWorld(userData, force=false){
+    if (!ui.worldList) return;
+    const userItem = buildUserWorldItem(userData);
+    const now = Date.now();
+    if (!force && worldCache.length && (now - worldFetchedAt) < WORLD_TTL){
+      if (userItem){
+        const idx = worldCache.findIndex(x => x.isUser);
+        if (idx >= 0) worldCache[idx] = userItem; else worldCache = [userItem, ...worldCache];
+      }
+      renderWorld(worldCache);
+      return;
+    }
+
+    // quick placeholder
+    ui.worldList.innerHTML = '';
+    const sk = document.createElement('div');
+    sk.className = 'tile';
+    sk.style.minHeight = '72px';
+    sk.innerHTML = `<div class="k">${t('worldHint')}</div><div class="v">…</div><div class="s">${t('statusFetching')}</div>`;
+    ui.worldList.appendChild(sk);
+
+    const items = [];
+    if (userItem) items.push(userItem);
+
+    const results = await Promise.allSettled(WORLD_CITIES.map(async c => {
+      const data = await fetchCitySnapshot(c.lat, c.lon);
+      const cur = data.current || {};
+      const d = data.daily || {};
+      return {
+        name: c.label,
+        tz: data.timezone || 'auto',
+        temp: Number(cur.temperature_2m),
+        low: Number(d.temperature_2m_min?.[0]),
+        high: Number(d.temperature_2m_max?.[0]),
+        code: Number(cur.weather_code),
+        isDay: cur.is_day === 1,
+        isUser: false
+      };
+    }));
+
+    results.forEach(r => { if (r.status === 'fulfilled') items.push(r.value); });
+
+    if (!items.length){
+      ui.worldList.innerHTML = '';
+      const msg = document.createElement('div');
+      msg.className = 'tile';
+      msg.innerHTML = `<div class="k">${t('worldTitle')}</div><div class="v">${t('offlineError')}</div><div class="s">${t('footerSource')}</div>`;
+      ui.worldList.appendChild(msg);
+      return;
+    }
+
+    worldCache = items;
+    worldFetchedAt = Date.now();
+    renderWorld(worldCache);
+    startWorldClock();
+  }
+
+  async function fetchWeather(lat, lon){
+    const url = new URL('https://api.open-meteo.com/v1/forecast');
+    url.searchParams.set('latitude', lat);
+    url.searchParams.set('longitude', lon);
+    url.searchParams.set('timezone', 'auto');
+    url.searchParams.set('forecast_days', '7');
+    url.searchParams.set('current', [
+      'temperature_2m','apparent_temperature','relative_humidity_2m','precipitation',
+      'weather_code','wind_speed_10m','wind_direction_10m','is_day','cloud_cover'
+    ].join(','));
+    url.searchParams.set('hourly', ['temperature_2m','weather_code','precipitation_probability'].join(','));
+    url.searchParams.set('daily', ['weather_code','temperature_2m_max','temperature_2m_min','precipitation_sum','sunrise','sunset'].join(','));
+
+    const res = await fetch(url.toString(), {cache:'no-store'});
+    if (!res.ok) throw new Error(`Weather request failed (${res.status})`);
+    return res.json();
+  }
+
+  async function geocode(query){
+    const url = new URL('https://geocoding-api.open-meteo.com/v1/search');
+    url.searchParams.set('name', query);
+    url.searchParams.set('count', '20');
+    url.searchParams.set('language', state.langApi || 'en');
+    const res = await fetch(url.toString(), {cache:'no-store'});
+    if (!res.ok) throw new Error(`Geocoding failed (${res.status})`);
+    const data = await res.json();
+    const results = data?.results || [];
+    if (!results.length) throw new Error('No matching locations found.');
+
+    const toLabel = (r) => {
+      const parts = [r.name, r.admin2, r.admin1, r.country].filter(Boolean);
+      return [...new Set(parts)].join(', ');
+    };
+
+    return results.map(r => ({
+      label: toLabel(r),
+      lat: r.latitude,
+      lon: r.longitude,
+      timezone: r.timezone
+    }));
+  }
+
+  // Reverse geocode (only used when user clicks "Use my location")
+  async function reverseGeocode(lat, lon){
+    const meta = LANG_META[state.lang] || LANG_META.en;
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.searchParams.set('format','jsonv2');
+    url.searchParams.set('lat', String(lat));
+    url.searchParams.set('lon', String(lon));
+    url.searchParams.set('zoom','10');
+    url.searchParams.set('addressdetails','1');
+    url.searchParams.set('accept-language', meta.accept);
+
+    // timeout guard
+    const ac = new AbortController();
+    const to = setTimeout(() => ac.abort(), 3500);
+    try{
+      const res = await fetch(url.toString(), {cache:'no-store', signal: ac.signal});
+      if (!res.ok) throw new Error(`Reverse geocoding failed (${res.status})`);
+      const data = await res.json();
+      const a = data.address || {};
+      const city = a.city || a.town || a.village || a.municipality || a.county || '';
+      const region = a.state || a.region || a.state_district || '';
+      const country = a.country || '';
+      return [city, region, country].filter(Boolean).join(', ');
+    } finally {
+      clearTimeout(to);
+    }
+  }
+
+  // --- Disambiguation UI
+  function hideChoices(){
+    ui.choices.hidden = true;
+    ui.choices.innerHTML = '';
+    state.candidates = [];
+  }
+
+  function renderChoices(cands){
+    state.candidates = cands;
+    ui.choices.innerHTML = '';
+
+    const hint = document.createElement('div');
+    hint.className = 'choiceHint';
+    hint.textContent = t('multiFound', {n: cands.length});
+    ui.choices.appendChild(hint);
+
+    cands.forEach((c, idx) => {
+      const item = document.createElement('div');
+      item.className = 'choiceItem';
+      item.setAttribute('role','option');
+      item.setAttribute('tabindex','0');
+      item.innerHTML = `
+        <div class="choiceTop">${c.label}</div>
+        <div class="choiceSub">lat ${c.lat.toFixed(4)}, lon ${c.lon.toFixed(4)} • ${c.timezone || 'TZ'}</div>
+      `;
+      item.addEventListener('click', () => selectCandidate(idx));
+      item.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCandidate(idx); }
+      });
+      ui.choices.appendChild(item);
+    });
+
+    ui.choices.hidden = false;
+  }
+
+  async function selectCandidate(idx){
+    const c = state.candidates[idx];
+    if (!c) return;
+    hideChoices();
+    ui.q.value = c.label;
+    setPlace({label: c.label, lat: c.lat, lon: c.lon});
+    await refresh();
+    restartAutoRefresh();
+    toast(t('toastShowFor',{place:c.label}));
+  }
+
+  // --- Renderers
+  function renderSpark(hours, temps){
+    const n = Math.min(24, temps.length);
+    const xs = []; const ys = [];
+    const w = 800, h = 140;
+    const padX = 24, padY = 18;
+    const tarr = temps.slice(0,n).map(v => tempU(Number(v)));
+    // cache for tooltip
+    state.hourly = { hours: hours.slice(0,n), temps: tarr, pop: (state.lastData?.hourly?.precipitation_probability || []).slice(0,n).map(Number) };
+    const minT = Math.min(...tarr);
+    const maxT = Math.max(...tarr);
+    const span = Math.max(0.1, maxT - minT);
+
+    for (let i=0;i<n;i++){
+      const x = padX + (i/(n-1))*(w - padX*2);
+      const y = padY + (1 - (tarr[i]-minT)/span)*(h - padY*2);
+      xs.push(x); ys.push(y);
+    }
+
+    let d = `M ${xs[0].toFixed(2)} ${ys[0].toFixed(2)} `;
+    for (let i=1;i<n-1;i++){
+      const cx = xs[i];
+      const cy = ys[i];
+      const nx = (xs[i] + xs[i+1]) / 2;
+      const ny = (ys[i] + ys[i+1]) / 2;
+      d += `Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${nx.toFixed(2)} ${ny.toFixed(2)} `;
+    }
+    d += `T ${xs[n-1].toFixed(2)} ${ys[n-1].toFixed(2)}`;
+    ui.sparkLine.setAttribute('d', d);
+  // Animate the stroke drawing for a smoother update
+  try{
+    const len = ui.sparkLine.getTotalLength();
+    ui.sparkLine.style.strokeDasharray = String(len);
+    ui.sparkLine.style.strokeDashoffset = String(len);
+    ui.sparkLine.getBoundingClientRect();
+    ui.sparkLine.style.transition = 'stroke-dashoffset 700ms ease';
+    ui.sparkLine.style.strokeDashoffset = '0';
+  }catch(e){}
+    ui.sparkFill.setAttribute('d', `${d} L ${xs[n-1].toFixed(2)} ${h-padY} L ${xs[0].toFixed(2)} ${h-padY} Z`);
+
+    ui.sparkDots.innerHTML = '';
+    for (let i=0;i<n;i+=6){
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', xs[i]);
+      c.setAttribute('cy', ys[i]);
+      c.setAttribute('r', 4);
+      c.setAttribute('fill', 'rgba(255,255,255,.9)');
+      c.setAttribute('opacity', '.85');
+      ui.sparkDots.appendChild(c);
+
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', xs[i]);
+      label.setAttribute('y', h - 6);
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('font-size', '12');
+      label.setAttribute('fill', 'rgba(255,255,255,.65)');
+      label.textContent = hours[i]?.slice(11,16) ?? '';
+      ui.sparkDots.appendChild(label);
+    }
+
+    ui.hourHint.textContent = t('range24', {min: fmt(minT,0), max: fmt(maxT,0)}) + ` ${u().temp}`;
+  }
+
+  
+  // Sparkline tooltip
+  function bindSparkTooltip(){
+    const svg = document.getElementById('spark');
+    if (!svg || !ui.sparkTip) return;
+    const rectOf = ()=> svg.getBoundingClientRect();
+    const show = (xClient)=>{
+      const cache = state.hourly;
+      if (!cache || !cache.hours || !cache.hours.length) return;
+      const r = rectOf();
+      const x = clamp((xClient - r.left) / r.width, 0, 1);
+      const idx = Math.round(x * (cache.hours.length-1));
+      const hh = cache.hours[idx] || '';
+      const tval = cache.temps[idx];
+      const pop = Number.isFinite(cache.pop?.[idx]) ? cache.pop[idx] : null;
+      const time = hh ? hh.slice(11,16) : '';
+      ui.sparkTip.innerHTML = `<strong>${time}</strong> · ${fmt(tval,0)}${u().temp}` + (pop!==null ? `<br><span style="color:var(--muted)">Rain chance: ${fmt(pop,0)}%</span>` : '');
+      ui.sparkTip.hidden = false;
+      const left = 18 + x*(Math.max(0, r.width-220));
+      ui.sparkTip.style.left = `${left}px`;
+    };
+    svg.addEventListener('mousemove', (e)=> show(e.clientX));
+    svg.addEventListener('touchmove', (e)=> { if (e.touches?.[0]) show(e.touches[0].clientX); }, {passive:true});
+    svg.addEventListener('mouseleave', ()=> { ui.sparkTip.hidden = true; });
+    svg.addEventListener('touchend', ()=> { ui.sparkTip.hidden = true; });
+  }
+
+  function renderDaily(daily){
+    const days = daily.time || [];
+    const max = daily.temperature_2m_max || [];
+    const min = daily.temperature_2m_min || [];
+    const code = daily.weather_code || [];
+    const precip = daily.precipitation_sum || [];
+
+    const all = max.concat(min).map(Number).filter(Number.isFinite);
+    const gMin = Math.min(...all);
+    const gMax = Math.max(...all);
+    const span = Math.max(0.1, gMax - gMin);
+
+    ui.days.innerHTML = '';
+    for (let i=0;i<days.length;i++){
+      const dt = new Date(days[i] + 'T00:00:00');
+      const label = dt.toLocaleDateString(state.locale, {weekday:'short', day:'2-digit', month:'short'});
+      const lo = Number(min[i]);
+      const hi = Number(max[i]);
+      const left = ((lo - gMin) / span) * 100;
+      const width = ((hi - lo) / span) * 100;
+
+      const el = document.createElement('div');
+      el.className = 'day';
+      el.innerHTML = `
+        <div>
+          <div class="d">${label}</div>
+          <div class="w">${weatherText(code[i])} • ${precipStr(precip[i],1)}</div>
+        </div>
+        <div class="bar" aria-hidden="true"><i style="margin-left:${clamp(left,0,100)}%;width:${clamp(width,2,100)}%"></i></div>
+        <div class="range">${tempStr(lo,0)} / ${tempStr(hi,0)}</div>
+      `;
+      ui.days.appendChild(el);
+    }
+  }
+
+  function renderCurrent(data){
+    const cur = data.current;
+    if (!cur) throw new Error('Unexpected weather response.');
+
+    ui.temp.textContent = tempStr(cur.temperature_2m,0);
+    ui.summary.textContent = weatherText(cur.weather_code);
+    ui.feels.textContent = tempStr(cur.apparent_temperature,0);
+    ui.humid.textContent = `${fmt(cur.relative_humidity_2m,0)}%`;
+    ui.wind.textContent = `${speedStr(cur.wind_speed_10m,0)} ${degToCompass(cur.wind_direction_10m)}`;
+    ui.precip.textContent = precipStr(cur.precipitation,1);
+    ui.cloud.textContent = `${fmt(cur.cloud_cover,0)}%`;
+    ui.day.textContent = (cur.is_day === 1) ? t('day') : t('night');
+
+    ui.wxIcon.innerHTML = iconSvg(cur.weather_code, cur.is_day === 1);
+    // Daily intelligence
+    if (ui.intelActivity){
+      ui.intelActivity.textContent = computeActivity(cur);
+      ui.intelFeels.textContent = explainFeelsLike(cur);
+      ui.intelMood.textContent = computeMood(cur);
+      ui.intelPacking.textContent = computePacking(cur);
+      ui.intelHeadsUp.textContent = computeHeadsUp(cur);
+    }
+
+    const updated = cur.time ? new Date(cur.time) : new Date();
+    ui.updated.textContent = updated.toLocaleString(state.locale, {hour:'2-digit', minute:'2-digit', weekday:'short', day:'2-digit', month:'short'});
+
+    state.tz = data.timezone || 'auto';
+    ui.tz.textContent = `Timezone: ${state.tz}`;
+    startClock();
+  }
+
+  async function refresh(){
+    if (!Number.isFinite(state.lat) || !Number.isFinite(state.lon)) return;
+    try{
+      setStatus(t('statusFetching'), 'warn');
+      const data = await fetchWeather(state.lat, state.lon);
+      state.lastData = data;
+      ui.placeName.textContent = state.label;
+      ui.coords.textContent = `lat ${state.lat.toFixed(4)}, lon ${state.lon.toFixed(4)}`;
+      renderCurrent(data);
+      renderSpark(data.hourly?.time || [], data.hourly?.temperature_2m || []);
+      renderDaily(data.daily || {});
+      // World comparison
+      refreshWorld(data);
+      setStatus(t('statusLive'), 'ok');
+    } catch (e){
+      console.error(e);
+      setStatus(t('offlineError'), 'bad');
+      toast(e.message || t('offlineError'));
+    }
+  }
+
+  function restartAutoRefresh(){
+    clearInterval(state.timer);
+    state.timer = setInterval(refresh, 10*60*1000);
+  }
+
+  async function doSearch(){
+    const query = ui.q.value.trim();
+    if (!query) return toast(t('toastTypeCity'));
+    try{
+      hideChoices();
+      setStatus(t('statusSearching'), 'warn');
+      const candidates = await geocode(query);
+      if (candidates.length === 1){
+        const place = candidates[0];
+        setPlace(place);
+        await refresh();
+        restartAutoRefresh();
+        toast(t('toastShowFor',{place: place.label}));
+      } else {
+        renderChoices(candidates);
+        setStatus(t('statusChoose'), 'warn');
+      }
+    } catch (e){
+      console.error(e);
+      setStatus(t('offlineError'), 'bad');
+      toast(e.message || 'Search failed.');
+    }
+  }
+
+  async function useMyLocation(){
+    // Clear search UI so it doesn't show the last searched city
+    hideChoices();
+    ui.q.value = '';
+
+    if (!('geolocation' in navigator)){
+      toast(t('toastNoGeo'));
+      return;
+    }
+
+    setStatus(t('statusRequestLoc'), 'warn');
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const {latitude, longitude, accuracy} = pos.coords;
+
+        // Build label: "Your location — City, Region, Country"
+        let placeText = '';
+        try{ placeText = await reverseGeocode(latitude, longitude); } catch(_) {}
+        const base = t('yourLocation');
+        const full = placeText ? `${base} — ${placeText}` : base;
+
+        setPlace({label: `${full} (±${Math.round(accuracy)}m)`, lat: latitude, lon: longitude});
+
+        // Keep search clean
+        hideChoices();
+        ui.q.value = '';
+
+        await refresh();
+        restartAutoRefresh();
+      },
+      (err) => {
+        console.warn(err);
+        setStatus(t('statusLocDenied'), 'bad');
+        toast(t('toastLocFail'));
+      },
+      {enableHighAccuracy:true, timeout: 8000, maximumAge: 60000}
+    );
+  }
+
+  function updateOnline(){
+    if (!navigator.onLine) setStatus(t('offlineError'), 'bad');
+  }
+
+  
+  // Keyboard navigation for chooser
+  document.addEventListener('keydown', (e) => {
+    if (ui.choices.hidden) return;
+    const opts = Array.from(ui.choices.querySelectorAll('.choiceItem'));
+    if (!opts.length) return;
+    const idx = opts.findIndex(el => el === document.activeElement);
+    if (e.key === 'ArrowDown'){
+      e.preventDefault();
+      (opts[Math.min(opts.length-1, idx+1)] || opts[0]).focus();
+    }
+    if (e.key === 'ArrowUp'){
+      e.preventDefault();
+      (opts[Math.max(0, idx-1)] || opts[opts.length-1]).focus();
+    }
+  });
+
+  // Close chooser on outside click / Escape
+  document.addEventListener('click', (e) => {
+    if (ui.choices.hidden) return;
+    const inSearch = e.target.closest('.search');
+    if (!inSearch) hideChoices();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideChoices(); });
+
+  // Events
+  ui.btnLocate.addEventListener('click', useMyLocation);
+  ui.btnUnits?.addEventListener('click', () => {
+    state.units = (state.units==='metric') ? 'imperial' : 'metric';
+    try{ localStorage.setItem('weather_units', state.units); } catch {}
+    applyLanguage();
+    if (state.lastData){
+      renderCurrent(state.lastData);
+      renderSpark(state.lastData.hourly?.time || [], state.lastData.hourly?.temperature_2m || []);
+      renderDaily(state.lastData.daily || {});
+      refreshWorld(state.lastData, false);
+    }
+  });
+  ui.btnSearch.addEventListener('click', doSearch);
+  ui.q.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+  ui.q.addEventListener('input', hideChoices);
+  ui.langSelect.addEventListener('change', (e) => {
+    const lang = e.target.value;
+    setLanguage(lang);
+    hideChoices();
+    if (state.lastData){
+      renderCurrent(state.lastData);
+      renderSpark(state.lastData.hourly?.time || [], state.lastData.hourly?.temperature_2m || []);
+      renderDaily(state.lastData.daily || {});
+      refreshWorld(state.lastData, false);
+    } else {
+      refresh();
+    }
+  });
+  window.addEventListener('online', updateOnline);
+  window.addEventListener('offline', updateOnline);
+
+  // Init
+  const saved = (() => {
+  document.body.classList.add('js');
+  // Small delay so transitions can pick up computed styles
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('reveal'))); try { return localStorage.getItem('weather_lang'); } catch { return null; } })();
+  const savedUnits = (() => {
+  document.body.classList.add('js');
+  // Small delay so transitions can pick up computed styles
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('reveal'))); try { return localStorage.getItem('weather_units'); } catch { return null; } })();
+  const savedPlace = (() => {
+  document.body.classList.add('js');
+  // Small delay so transitions can pick up computed styles
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('reveal'))); try { return localStorage.getItem('weather_last_place'); } catch { return null; } })();
+  // Restore last viewed place (faster than asking for permission every time)
+  let restored = false;
+  if (savedPlace){
+    try{
+      const obj = JSON.parse(savedPlace);
+      if (obj && Number.isFinite(obj.lat) && Number.isFinite(obj.lon)){
+        setPlace({label: obj.label || '—', lat: Number(obj.lat), lon: Number(obj.lon)});
+        restored = true;
+      }
+    }catch(e){}
+  }
+
+  state.lang = saved && LANG_META[saved] ? saved : 'en';
+  state.locale = LANG_META[state.lang].locale;
+  state.langApi = LANG_META[state.lang].api;
+if (ui.langSelect) ui.langSelect.value = state.lang;
+  applyLanguage();
+  
+
+  
+  startClock();
+  refresh();
+  restartAutoRefresh();
+  updateOnline();
+
+  // Auto-detect user location on first load
+  if (!Number.isFinite(state.lat) || !Number.isFinite(state.lon)) {
+  (function autoDetectLocation(){
+    if (!('geolocation' in navigator)){
+      setStatus(t('toastNoGeo'),'bad');
+      return;
+    }
+    setStatus(t('statusRequestLoc'),'warn');
+    navigator.geolocation.getCurrentPosition(
+      async (pos)=>{
+        const {latitude, longitude, accuracy} = pos.coords;
+        let placeText='';
+        try{ placeText = await reverseGeocode(latitude, longitude); }catch{}
+        const base = t('yourLocation');
+        const full = placeText ? `${base} — ${placeText}` : base;
+        setPlace({label: `${full} (±${Math.round(accuracy)}m)`, lat: latitude, lon: longitude});
+        await refresh();
+        restartAutoRefresh();
+      },
+      ()=>{
+        setStatus(t('statusLocDenied'),'bad');
+      },
+      {enableHighAccuracy:true, timeout:8000, maximumAge:60000}
+    );
+  })();
+}
+
+})();
+</script>
+</body>
+</html>
